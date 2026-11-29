@@ -2,11 +2,13 @@ import numpy as np
 import subprocess # Added for ex 4
 
 ################################
-# EXERCISE 2: RGB ↔ YUV
+# CLASSES AND FUNCTIONS
 ################################
 
+# THIS CLASS IS USED FOR EXERCISE 2, 4 AND 5!
 class ColorTranslator:
 
+    # EXERCISE 2 FUNCTIONS
     # rgb2yuv and yuv2rgb based on https://gist.github.com/awoimbee/83c0a409e8aeb1700d999505a5ee9bf7
     # Coefficients taken from OpenCV https://github.com/opencv/opencv
 
@@ -42,14 +44,14 @@ class ColorTranslator:
 
         return rgb
 
-    # Exercise 4 resize automation using FFmpeg
+    # EXERCISE 4 FUNCTION (resize automation using FFmpeg)
     @staticmethod
     def resize(input_image, output_image, factor):
 
         # Resize the image using FFmpeg (same as in the terminal: e.g. ffmpeg -y -i input.jpeg -vf "scale=iw/2:ih/2" half.png)
         subprocess.run(["ffmpeg", "-y", "-i", input_image, "-vf", f"scale=iw/{factor}:ih/{factor}", output_image], check=True)
 
-    # Exercise 5: Zigzag (we got the code idea/template from https://www.geeksforgeeks.org/python/python-program-for-print-matrix-in-zag-zag-fashion/)
+    # EXERCISE 5 FUNCTIONS (Zigzag: we got the code idea/template from https://www.geeksforgeeks.org/python/python-program-for-print-matrix-in-zag-zag-fashion/)
     @staticmethod
     def zigzag(matrix):
         rows = 8
@@ -100,9 +102,8 @@ class ColorTranslator:
 
         return matrix
 
-################################
-# EXERCISE 6: DCT + quantization
-################################
+
+# EXERCISE 6 CLASS AND FUNCTIONS
 
 class DCTCodec:
 
@@ -138,7 +139,16 @@ class DCTCodec:
         block = np.dot(result, matrix)
 
         return block + 128
-    
+
+
+################################################################################
+# HERE START THE EXERCISES AND TESTS!
+##############################################################################
+
+################################
+# EXERCISE 2: RGB ↔ YUV
+################################
+  
 # Round trip test: RGB → YUV → RGB
 # We use hardcoded RGB values as input to test the color conversion and evaluate the reconstruction error.
 
