@@ -136,7 +136,7 @@ print("Exactly equal:", np.array_equal(rgb, reconstructed_rgb))
 # ffmpeg -i input.jpeg -pix_fmt yuv420p yuv420p.yuv
 # ffmpeg -i input.jpeg -pix_fmt yuv411p yuv411p.yuv
 
-# File sizes obtained from Finder and FFmpeg:
+# File sizes obtained from Terminal and FFmpeg:
 # Original JPEG: 344358 bytes (1214x864)
 # yuv444p: 3073 KiB
 # yuv422p: 2049 KiB
