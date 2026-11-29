@@ -10,4 +10,4 @@
 - `AI_REVIEW.md`: AI code review and evaluation.
 - `EX 8/`, `EX 9/`, `EX 10/`: Saved image outputs and screenshots from these exercises.
 
-A PDF report was submitted through Aula Global, including the link to this repository. The conclusions in the report correspond to the results and observations shown in the final part of `first_seminar.py`.
+A PDF report was submitted through Aula Global, including the link to this repository. The report's conclusions match the results and observations shown in the final part of `first_seminar.py`.
