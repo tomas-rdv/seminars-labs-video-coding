@@ -100,6 +100,45 @@ class ColorTranslator:
 
         return matrix
 
+################################
+# EXERCISE 6: DCT + quantization
+################################
+
+class DCTCodec:
+
+    @staticmethod
+    def dct_matrix():
+        matrix = np.zeros((8, 8)) # Create an empty 8x8 matrix
+
+        for k in range(8):
+            for n in range(8):
+                if k == 0:
+                    alpha = np.sqrt(1 / 8)
+                else:
+                    alpha = np.sqrt(2 / 8)
+                matrix[k, n] = alpha * np.cos((2 * n + 1) * k * np.pi / 16) # Calculate the DCT basis function value
+
+        return matrix
+
+    @staticmethod
+    def encode(block):
+        matrix = DCTCodec.dct_matrix()
+        block = block.astype(float) - 128 # Center the pixel values around zero
+        # Apply the DCT using matrix multiplication
+        result = np.dot(matrix, block)
+        coefficients = np.dot(result, matrix.T)
+
+        return coefficients
+
+    @staticmethod
+    def decode(coefficients):
+        matrix = DCTCodec.dct_matrix()
+        # Apply the inverse DCT
+        result = np.dot(matrix.T, coefficients)
+        block = np.dot(result, matrix)
+
+        return block + 128
+    
 # Round trip test: RGB → YUV → RGB
 # We use hardcoded RGB values as input to test the color conversion and evaluate the reconstruction error.
 
@@ -233,3 +272,22 @@ print("Exactly equal:", np.array_equal(matrix, reconstructed_matrix))
 #  [48. 49. 50. 51. 52. 53. 54. 55.]
 #  [56. 57. 58. 59. 60. 61. 62. 63.]]
 # Exactly equal: True --> The method works correctly, as the original and reconstructed matrices are exactly equal.
+
+
+################################
+# CONT'D EXERCISE 6: DCT + quantization
+################################
+
+# JPEG luminance quantization table
+# Source: https://www.researchgate.net/figure/Standard-quantization-table-provided-by-JPEG-a-standard-luminance-quantization-table_fig2_373615577
+quantization_table = np.array([
+        [16, 11, 10, 16, 24, 40, 51, 61],
+        [12, 12, 14, 19, 26, 58, 60, 55],
+        [14, 13, 16, 24, 40, 57, 69, 56],
+        [14, 17, 22, 29, 51, 87, 80, 62],
+        [18, 22, 37, 56, 68, 109, 103, 77],
+        [24, 35, 55, 64, 81, 104, 113, 92],
+        [49, 64, 78, 87, 103, 121, 120, 101],
+        [72, 92, 95, 98, 112, 100, 103, 99]
+    ])
+
