@@ -8,7 +8,7 @@ import subprocess # Added for ex 4
 # THIS CLASS IS USED FOR EXERCISE 2, 4 AND 5!
 class ColorTranslator:
 
-    # EXERCISE 2 FUNCTIONS
+    # EXERCISE 2 FUNCTIONS:
     # rgb2yuv and yuv2rgb based on https://gist.github.com/awoimbee/83c0a409e8aeb1700d999505a5ee9bf7
     # Coefficients taken from OpenCV https://github.com/opencv/opencv
 
@@ -44,14 +44,14 @@ class ColorTranslator:
 
         return rgb
 
-    # EXERCISE 4 FUNCTION (resize automation using FFmpeg)
+    # EXERCISE 4 FUNCTION (resize automation using FFmpeg):
     @staticmethod
     def resize(input_image, output_image, factor):
 
         # Resize the image using FFmpeg (same as in the terminal: e.g. ffmpeg -y -i input.jpeg -vf "scale=iw/2:ih/2" half.png)
         subprocess.run(["ffmpeg", "-y", "-i", input_image, "-vf", f"scale=iw/{factor}:ih/{factor}", output_image], check=True)
 
-    # EXERCISE 5 FUNCTIONS (Zigzag: we got the code idea/template from https://www.geeksforgeeks.org/python/python-program-for-print-matrix-in-zag-zag-fashion/)
+    # EXERCISE 5 FUNCTIONS (Zigzag: we got the code idea/template from https://www.geeksforgeeks.org/python/python-program-for-print-matrix-in-zag-zag-fashion/):
     @staticmethod
     def zigzag(matrix):
         rows = 8
@@ -101,9 +101,9 @@ class ColorTranslator:
                 index += 1
 
         return matrix
+    
 
-
-# EXERCISE 6 CLASS AND FUNCTIONS
+# EXERCISE 6 CLASS AND FUNCTIONS:
 
 class DCTCodec:
 
@@ -171,9 +171,146 @@ class DCTCodec:
         return quantized_coefficients * table
 
 
+
+# EXERCISE 7 CLASS AND FUNCTIONS (Run-length encoding):
+
+# RLE
+# Implemented ourselves using the RLE principle explained in the theory
+
+class RLECodec:
+
+    @staticmethod
+    def encode_rle(values):
+
+        if len(values) == 0: # Empty sequence
+            return []
+
+        encoded = []
+        current_value = values[0] # Start with the first value
+        count = 1 # Counter
+
+        # Go through all the values
+        for value in values[1:]:
+            if value == current_value:
+                count += 1 # Increase the count if the value is repeated
+            else:
+                encoded.append((current_value, count)) # Store the value and its count
+                current_value = value
+                count = 1
+
+        # Store the results
+        encoded.append((current_value, count))
+
+        return encoded
+
+
+    @staticmethod
+    def decode_rle(encoded):
+
+        # Reconstruct the sequence by repeating each value according to its count
+        decoded = []
+        for value, count in encoded:
+            decoded.extend([value] * count)
+
+        return decoded
+
+
+# EXERCISE 7 BONUS (Huffman coding)
+# Copied and adapted from: https://www.geeksforgeeks.org/dsa/huffman-coding-in-python/
+# Calculate the frequency of each symbol directly from our RLE output,
+# instead of providing the characters and frequencies manually as in the original code
+
+import heapq
+
+class Node:
+    def __init__(self, symbol=None, frequency=None):
+        self.symbol = symbol
+        self.frequency = frequency
+        self.left = None
+        self.right = None
+
+    def __lt__(self, other):
+        return self.frequency < other.frequency
+
+def build_huffman_tree(chars, freq):
+
+    # Create a priority queue of nodes
+    priority_queue = [Node(char, f) for char, f in zip(chars, freq)]
+    heapq.heapify(priority_queue)
+
+    # Build the Huffman tree
+    while len(priority_queue) > 1:
+        left_child = heapq.heappop(priority_queue)
+        right_child = heapq.heappop(priority_queue)
+        merged_node = Node(frequency=left_child.frequency + right_child.frequency)
+        merged_node.left = left_child
+        merged_node.right = right_child
+        heapq.heappush(priority_queue, merged_node)
+
+    return priority_queue[0]
+
+def generate_huffman_codes(node, code="", huffman_codes=None):
+    if huffman_codes is None:
+        huffman_codes = {}
+
+    if node is not None:
+        if node.symbol is not None:
+            huffman_codes[node.symbol] = code
+        generate_huffman_codes(node.left, code + "0", huffman_codes)
+        generate_huffman_codes(node.right, code + "1", huffman_codes)
+
+    return huffman_codes
+
+
+# Added! We calculate the frequencies of the RLE values directly from the RLE output
+def huffman_encoding(rle_values):
+
+    frequencies = {}
+    for value in rle_values:
+        if value in frequencies:
+            frequencies[value] += 1
+        else:
+            frequencies[value] = 1
+
+    chars = list(frequencies.keys())
+    freq = list(frequencies.values())
+
+    # Build the Huffman tree
+    root = build_huffman_tree(chars, freq)
+
+    # Generate Huffman codes
+    huffman_codes = generate_huffman_codes(root)
+
+    # Encode the RLE output
+    encoded = "".join(huffman_codes[value] for value in rle_values)
+
+    return encoded, huffman_codes, root
+
+# Added to reconstruct the RLE sequence from the encoded binary string!
+def huffman_decoding(encoded, root):
+
+    decoded = []
+    node = root
+
+    # Decode the binary sequence
+    for bit in encoded:
+        if bit == "0":
+            node = node.left
+        else:
+            node = node.right
+
+        if node.symbol is not None:
+            decoded.append(node.symbol)
+            node = root
+
+    return decoded
+
+
+""""
 ################################################################################
-# HERE START THE TESTS!
+# HERE START THE TESTS and RESULTS!
 ##############################################################################
+"""
 
 ################################
 # EXERCISE 2: RGB ↔ YUV
@@ -271,6 +408,7 @@ ColorTranslator.resize("input.jpeg", "eighth.png", 8)
 
 # From the output images, we can clearly see that bicubic produces smoother edges, while nearest neighbor produces harsher edges since it selects the closest pixel.
 
+
 ################################
 # EXERCISE 5: Zigzag
 ################################
@@ -362,3 +500,92 @@ for quality in [90, 50, 10]:
     quantized_coefficients = DCTCodec.quantize(coefficients, table)  # Quantize the DCT coefficients using the table
     print(f"\nQuantized DCT coefficients (Quality {quality}):")
     print(quantized_coefficients)
+
+# Question: Show what happens to the high-frequency coefficients when the quality goes down
+"""
+Output: 
+
+Quantized DCT coefficients (Quality 90):
+[[-148.    2.    6.   -2.   -0.   -0.    0.    0.]
+ [  -5.   -3.    4.    0.    0.   -0.    0.    0.]
+ [   2.    0.   -0.   -0.    0.    0.   -0.    0.]
+ [   0.   -0.   -0.   -0.    0.    0.    0.    0.]
+ [  -0.   -0.    0.   -0.    0.   -0.   -0.    0.]
+ [   0.   -0.    0.    0.   -0.    0.   -0.   -0.]
+ [  -0.    0.    0.   -0.    0.    0.   -0.   -0.]
+ [  -0.    0.   -0.    0.   -0.    0.    0.    0.]]
+
+Quantized DCT coefficients (Quality 50):
+[[-28.   0.   1.  -0.  -0.  -0.   0.   0.]
+ [ -1.  -0.   1.   0.   0.  -0.   0.   0.]
+ [  0.   0.  -0.  -0.   0.   0.  -0.   0.]
+ [  0.  -0.  -0.  -0.   0.   0.   0.   0.]
+ [ -0.  -0.   0.  -0.   0.  -0.  -0.   0.]
+ [  0.  -0.   0.   0.  -0.   0.  -0.  -0.]
+ [ -0.   0.   0.  -0.   0.   0.  -0.  -0.]
+ [ -0.   0.  -0.   0.  -0.   0.   0.   0.]]
+
+Quantized DCT coefficients (Quality 10):
+[[-6.  0.  0. -0. -0. -0.  0.  0.]
+ [-0. -0.  0.  0.  0. -0.  0.  0.]
+ [ 0.  0. -0. -0.  0.  0. -0.  0.]
+ [ 0. -0. -0. -0.  0.  0.  0.  0.]
+ [-0. -0.  0. -0.  0. -0. -0.  0.]
+ [ 0. -0.  0.  0. -0.  0. -0. -0.]
+ [-0.  0.  0. -0.  0.  0. -0. -0.]
+ [-0.  0. -0.  0. -0.  0.  0.  0.]]
+
+Conclusion: 
+As the quality factor decreases from 90 to 50 and then to 10, the high-frequency (bottom-right)
+coefficients progressively become zero due to stronger quantization. This removes more image detail,
+reducing the amount of information needed to represent the image.
+At Quality 10 only one coefficient remains non-zero (the DC coefficient).
+
+"""
+
+
+################################
+# EXERCISE 7: Run-length encoding
+################################
+
+# Test RLE
+test_values = [0, 0, 0, 5, 5, 2, 0, 0, 2, 2]
+
+rle_values = RLECodec.encode_rle(test_values)
+decoded_rle = RLECodec.decode_rle(rle_values)
+
+print("\n--- RLE TEST ---")
+print("Original:", test_values)
+print("Encoded:", rle_values)
+print("Decoded:", decoded_rle)
+
+
+# Test Huffman coding using the RLE output
+encoded_huffman, huffman_codes, root = huffman_encoding(rle_values)
+decoded_huffman = huffman_decoding(encoded_huffman, root)
+
+print("\n--- HUFFMAN TEST ---")
+print("RLE input:", rle_values)
+print("Huffman codes:", huffman_codes)
+print("Encoded:", encoded_huffman)
+print("Decoded:", decoded_huffman)
+
+"""
+Output:
+
+--- RLE TEST ---
+Original: [0, 0, 0, 5, 5, 2, 0, 0, 2, 2]
+Encoded: [(0, 3), (5, 2), (2, 1), (0, 2), (2, 2)]
+Decoded: [0, 0, 0, 5, 5, 2, 0, 0, 2, 2]
+
+--- HUFFMAN TEST ---
+RLE input: [(0, 3), (5, 2), (2, 1), (0, 2), (2, 2)]
+Huffman codes: {(5, 2): '00', (0, 2): '01', (2, 2): '10', (2, 1): '110', (0, 3): '111'}
+Encoded: 111001100110
+Decoded: [(0, 3), (5, 2), (2, 1), (0, 2), (2, 2)]
+
+Conclusion: 
+Both RLE and Huffman encoding successfully encoded and decoded the sequences, reproducing the original data correctly.
+Original and Decoded are the same.
+
+"""
