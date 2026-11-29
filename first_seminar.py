@@ -306,6 +306,75 @@ def huffman_decoding(encoded, root):
     return decoded
 
 
+
+# EXERCISE 8: Mini-JPEG:
+
+class MiniJPEG:
+
+    @staticmethod
+    def encode_image(image_path, quality, quantization_table):
+
+        # Load image in grayscale using FFmpeg
+        result = subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", image_path, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"],
+            stdout=subprocess.PIPE,
+            check=True
+        )
+
+        # Image dimensions FFmpeg
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", image_path],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        width, height = map(int, probe.stdout.strip().split("x"))   # Convert the image dimensions from text into integers 
+        image = np.frombuffer(result.stdout, dtype=np.uint8).reshape(height, width)  # Convert the raw pixel bytes into a NumPy array and reshape it into the image matrix
+
+        # Pad the image because our DCT function only works with 8×8 blocks
+        padded_height = (height + 7) // 8 * 8
+        padded_width = (width + 7) // 8 * 8
+        padded_image = np.pad(image, ((0, padded_height - height), (0, padded_width - width)), mode="edge")
+
+        # Get the quantization table for the selected quality
+        table = DCTCodec.get_quantization_table(quality, quantization_table)
+        reconstructed = np.zeros_like(padded_image, dtype=float)
+       
+        rle_data = []
+
+        # Compress and decompress the image block by block..
+        for i in range(0, padded_height, 8):
+            for j in range(0, padded_width, 8):
+
+                block = padded_image[i:i+8, j:j+8]
+
+                # DCT and quantization
+                coefficients = DCTCodec.encode(block)
+                quantized = DCTCodec.quantize(coefficients, table)
+
+                # Zigzag and RLE
+                zigzag_values = ColorTranslator.zigzag(quantized)
+                rle_values = RLECodec.encode_rle(zigzag_values)
+                rle_data.append(rle_values)
+
+                # Decode the block
+                decoded_zigzag = RLECodec.decode_rle(rle_values)
+                decoded_quantized = ColorTranslator.inverse_zigzag(decoded_zigzag)
+
+                # Dequantization and inverse DCT
+                dequantized = DCTCodec.dequantize(decoded_quantized, table)
+                reconstructed_block = DCTCodec.decode(dequantized)
+
+                reconstructed[i:i+8, j:j+8] = reconstructed_block
+
+        reconstructed = reconstructed[:height, :width]     # Remove padding
+
+        compressed_size = sum(len(block) for block in rle_data)     # Count the RLE symbols
+
+        return image, reconstructed, compressed_size
+    
+
+
 """"
 ################################################################################
 # HERE START THE TESTS and RESULTS!
@@ -589,3 +658,78 @@ Both RLE and Huffman encoding successfully encoded and decoded the sequences, re
 Original and Decoded are the same.
 
 """
+
+
+################################
+# EXERCISE 8: Mini-JPEG TEST
+################################
+
+# Test at different quality factors as before
+for quality in [90, 50, 10]:
+
+    original, reconstructed, compressed_size = MiniJPEG.encode_image("input.jpeg", quality, quantization_table)
+
+    # Calculate PSNR with the formula
+    mse = np.mean((original.astype(float) - reconstructed) ** 2)
+    psnr = 10 * np.log10(255 ** 2 / mse) if mse != 0 else float("inf")
+
+    print(f"\n--- Mini-JPEG Q{quality} ---")
+    print("Size (RLE symbols):", compressed_size)
+    print("PSNR:", psnr)
+
+    # Save the reconstructed image
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{original.shape[1]}x{original.shape[0]}", "-i", "pipe:0", f"EX 8/mini_jpeg_Q{quality}.png"],
+        input=np.clip(reconstructed, 0, 255).astype(np.uint8).tobytes(),
+        check=True
+    )
+
+"""
+Output:
+--- Mini-JPEG Q90 ---
+Size (RLE symbols): 485034
+PSNR: 52.31572423905149 
+
+--- Mini-JPEG Q50 ---
+Size (RLE symbols): 300548
+PSNR: 29.260724492756758 
+
+--- Mini-JPEG Q10 ---
+Size (RLE symbols): 138460
+PSNR: 24.003030321154107
+
+
+COMPARISON WITH FFMPEG:
+We used the recommended command format from the seminar: ffmpeg -i img.png -q:v N out.jpg
+
+Generate a grayscale JPEG with high compression (Q31):
+Terminal: ffmpeg -y -i input.jpeg -vf format=gray -q:v 31 "EX 8/ffmpeg_hard_compression.jpg"
+
+Generate a grayscale JPEG using Q10 for comparison:
+Terminal: ffmpeg -y -i input.jpeg -vf format=gray -q:v 10 -update 1 "EX 8/ffmpeg_Q10.jpg"
+
+Calculate the PSNR between the original and FFmpeg Q10 images.
+Terminal: ffmpeg -i input.jpeg -i "EX 8/ffmpeg_Q10.jpg" -lavfi "[0:v]format=gray[a];[1:v]format=gray[b];[a][b]psnr" -f null -
+Output:
+PSNR: 30.936900 dB
+
+Compare the actual file sizes:
+Terminal:
+ls -lh "EX 8/ffmpeg_Q10.jpg" "EX 8/mini_jpeg_Q10.png"
+Output:
+-rw-r--r--@ 1 erikverdiermontero staff 176K 29 nov 20:40 EX 8/ffmpeg_Q10.jpg
+-rw-r--r--@ 1 erikverdiermontero staff 845K 29 nov 20:26 EX 8/mini_jpeg_Q10.png
+
+Conclusion:
+The Mini-JPEG implementation achieves approximately a PSNR of 24 dB (at quality 10),
+while FFmpeg achieves a PSNR of 31 (also Q10).
+FFmpeg preserves more image fidelity in this comparison and visually
+preserves the letters and finer details better. 
+
+The Mini-JPEG output is 845 KB, while the FFmpeg Q10 output is 176 KB.
+The FFmpeg output is considerably smaller and achieves a higher PSNR in
+this comparison.
+
+"""
+
+
