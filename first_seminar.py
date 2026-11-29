@@ -1,5 +1,8 @@
 import numpy as np
 import subprocess # Added for ex 4
+import heapq # Added for ex 7 bonus
+import pywt  # Added for ex 9
+
 
 ################################
 # CLASSES AND FUNCTIONS
@@ -220,8 +223,6 @@ class RLECodec:
 # Calculate the frequency of each symbol directly from our RLE output,
 # instead of providing the characters and frequencies manually as in the original code
 
-import heapq
-
 class Node:
     def __init__(self, symbol=None, frequency=None):
         self.symbol = symbol
@@ -373,6 +374,21 @@ class MiniJPEG:
 
         return image, reconstructed, compressed_size
     
+
+
+# EXERCISE 9: DWT CODEC:
+
+# Reference: https://pywavelets.readthedocs.io/en/stable/ref/2d-dwt-and-idwt.html
+class DWTCodec:
+
+    def encode(self, image):   
+        LL, (LH, HL, HH) = pywt.dwt2(image, "haar") # Apply a single-level DWT using the Haar wavelet
+        return LL, LH, HL, HH
+    
+    def decode(self, LL, LH, HL, HH):
+        reconstructed = pywt.idwt2((LL, (LH, HL, HH)), "haar")
+        return reconstructed
+
 
 
 """"
@@ -699,7 +715,7 @@ Size (RLE symbols): 138460
 PSNR: 24.003030321154107
 
 
-COMPARISON WITH FFMPEG:
+COMPARISON WITH FFMPEG (in the terminal):
 We used the recommended command format from the seminar: ffmpeg -i img.png -q:v N out.jpg
 
 Generate a grayscale JPEG with high compression (Q31):
@@ -729,6 +745,107 @@ preserves the letters and finer details better.
 The Mini-JPEG output is 845 KB, while the FFmpeg Q10 output is 176 KB.
 The FFmpeg output is considerably smaller and achieves a higher PSNR in
 this comparison.
+
+"""
+
+
+################################
+# EXERCISE 9: DWT: JPEG vs JPEG2000 battle
+################################
+
+# Load the image in grayscale using FFmpeg
+width, height = map(int, subprocess.check_output(
+    ["ffprobe", "-v", "error", "-select_streams", "v:0",
+     "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x",
+     "input.jpeg"]
+).decode().strip().split("x"))
+
+original = np.frombuffer(subprocess.check_output(
+    ["ffmpeg", "-v", "error", "-i", "input.jpeg",
+     "-vf", "format=gray", "-f", "rawvideo", "-pix_fmt", "gray", "-"]
+), dtype=np.uint8).reshape(height, width).astype(float)
+
+# Apply the DWT
+codec = DWTCodec()
+LL, LH, HL, HH = codec.encode(original)
+
+# Reconstruct 
+reconstructed = codec.decode(LL, LH, HL, HH)
+
+# Save the reconstructed image (terminal command equivalent: ffmpeg -y -v error -f rawvideo -pix_fmt gray -s WIDTHxHEIGHT -i pipe:0 EX 9/dwt_reconstructed.png)
+subprocess.run(
+    ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
+     "-pix_fmt", "gray", "-s", f"{width}x{height}",
+     "-i", "pipe:0", "EX 9/dwt_reconstructed.png"],
+    input=np.clip(reconstructed, 0, 255).astype(np.uint8).tobytes(),
+    check=True
+)
+
+# Normalize the subbands to visualize them
+def normalize_band(band):
+    band = band.astype(float)
+    band = band - band.min()
+    if band.max() != 0:
+        band = band / band.max()
+    return (band * 255).astype(np.uint8)
+
+
+# Create a 2x2 image showing the four subbands
+subbands = np.block([
+    [normalize_band(LL), normalize_band(LH)],
+    [normalize_band(HL), normalize_band(HH)]
+])
+
+# Save the subband visualization 
+subprocess.run(
+    ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo",
+     "-pix_fmt", "gray", "-s", f"{subbands.shape[1]}x{subbands.shape[0]}",
+     "-i", "pipe:0", "EX 9/dwt_subbands.png"],
+    input=subbands.tobytes(),
+    check=True
+)
+
+
+
+"""
+All the results saved in the folder "EX 9" (no output for this part)
+
+
+COMPARISON (terminal commands) between JPEG and JPEG2000 using FFmpeg:
+
+Generate a grayscale JPEG with Q10:
+ffmpeg -y -i input.jpeg -vf format=gray -q:v 10 "EX 9/jpeg.jpg"
+
+We tried different layer_rates values to obtain a JPEG2000 file with a similar size to the JPEG file,
+to compare the image quality at approximately the same compression size
+(6 is the chosen value)
+ffmpeg -y -i input.jpeg -vf format=gray -c:v jpeg2000 -layer_rates 6 "EX 9/jpeg2000.jp2"
+
+
+# PSNR
+Terminal: ffmpeg -i input.jpeg -i "EX 9/jpeg.jpg" -lavfi "[0:v]format=gray[a];[1:v]format=gray[b];[a][b]psnr" -f null -
+Output: PSNR: 30.936900 
+
+Terminal: ffmpeg -i input.jpeg -i "EX 9/jpeg2000.jp2" -lavfi "[0:v]format=gray[a];[1:v]format=gray[b];[a][b]psnr" -f null -
+Output: PSNR: 31.172626
+
+# SSIM 
+Termimal: ffmpeg -i input.jpeg -i "EX 9/jpeg.jpg" -lavfi "[0:v]format=gray[a];[1:v]format=gray[b];[a][b]ssim" -f null -
+Out: SSIM: 0.953062
+
+Terminal: ffmpeg -i input.jpeg -i "EX 9/jpeg2000.jp2" -lavfi "[0:v]format=gray[a];[1:v]format=gray[b];[a][b]ssim" -f null -
+Out: SSIM: 0.953917
+
+
+Conclusion:
+JPEG2000 slightly outperformed JPEG in both quality metrics,
+suggesting better compression efficiency
+
+Question: if JPEG2000 wins… why is the whole world still using JPEG?
+JPEG remained the industry standard because it was already deeply integrated into devices,
+software and digital workflows worldwide, making widespread adoption of JPEG2000 difficult
+despite its technical improvements.
+
 
 """
 
