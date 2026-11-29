@@ -139,10 +139,40 @@ class DCTCodec:
         block = np.dot(result, matrix)
 
         return block + 128
+    
+    # Quality factor
+    # Reference: https://www.cl.cam.ac.uk/teaching/1011/R08/jpeg/acs10-jpeg.pdf
+    # We adapt the reference to use a function instead of a fixed qf = 75, allowing to choose the quality factor between 1 and 100
+    @staticmethod
+    def get_quantization_table(quality, base_table):
+
+        # Only let quality factors between 1 and 100
+        if not 1 <= quality <= 100:
+            raise ValueError("Quality factor must be between 1 and 100!")
+
+        if quality < 50:        # Calculate the scaling factor according to the quality factor
+            scale = np.floor(5000 / quality)
+        else:
+            scale = 200 - 2 * quality
+
+        table = np.round(base_table * scale / 100)   # Scale the quantization table and keep values within the valid range
+        table = np.clip(table, 1, 255)
+
+        return table
+    
+    # Quantize DCT coefficients using the quantization table
+    @staticmethod
+    def quantize(coefficients, table):
+        return np.round(coefficients / table)
+
+    # Dequantize coefficients using the quantization table
+    @staticmethod
+    def dequantize(quantized_coefficients, table):
+        return quantized_coefficients * table
 
 
 ################################################################################
-# HERE START THE EXERCISES AND TESTS!
+# HERE START THE TESTS!
 ##############################################################################
 
 ################################
@@ -285,7 +315,7 @@ print("Exactly equal:", np.array_equal(matrix, reconstructed_matrix))
 
 
 ################################
-# CONT'D EXERCISE 6: DCT + quantization
+# EXERCISE 6: DCT + quantization
 ################################
 
 # JPEG luminance quantization table
@@ -301,3 +331,34 @@ quantization_table = np.array([
         [72, 92, 95, 98, 112, 100, 103, 99]
     ])
 
+# Test quality-scaled tables
+for quality in [10, 50, 90]:
+    scaled_table = DCTCodec.get_quantization_table(quality, quantization_table)
+    print(f"\nQuantization table for quality {quality}:")
+    print(scaled_table)
+
+
+# DCT coefficients and quantization test
+
+# Extract an 8x8 grayscale block from input.jpeg using FFmpeg
+# Equivalent terminal command: ffmpeg -i input.jpeg -vf "format=gray,crop=8:8:0:0" -f rawvideo -pix_fmt gray pipe:1
+result = subprocess.run(
+    ["ffmpeg", "-i", "input.jpeg", "-vf", "format=gray,crop=8:8:0:0", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"],
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+    check=True
+)
+
+block = np.frombuffer(result.stdout, dtype=np.uint8).reshape(8, 8) # Convert the raw pixel data into an 8x8 NumPy block
+
+# Calculate the DCT coefficients of the extracted block
+coefficients = DCTCodec.encode(block)
+print("\nDCT coefficients:")
+print(np.round(coefficients, 2))
+
+# Compare quantized DCT coefficients at different quality levels
+for quality in [90, 50, 10]:
+    table = DCTCodec.get_quantization_table(quality, quantization_table)     # Generate the JPEG quantization table for the selected quality factor
+    quantized_coefficients = DCTCodec.quantize(coefficients, table)  # Quantize the DCT coefficients using the table
+    print(f"\nQuantized DCT coefficients (Quality {quality}):")
+    print(quantized_coefficients)
