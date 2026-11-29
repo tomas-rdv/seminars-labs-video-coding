@@ -49,6 +49,57 @@ class ColorTranslator:
         # Resize the image using FFmpeg (same as in the terminal: e.g. ffmpeg -y -i input.jpeg -vf "scale=iw/2:ih/2" half.png)
         subprocess.run(["ffmpeg", "-y", "-i", input_image, "-vf", f"scale=iw/{factor}:ih/{factor}", output_image], check=True)
 
+    # Exercise 5: Zigzag (we got the code idea/template from https://www.geeksforgeeks.org/python/python-program-for-print-matrix-in-zag-zag-fashion/)
+    @staticmethod
+    def zigzag(matrix):
+        rows = 8
+        columns = 8
+        solution = [[] for i in range(rows + columns - 1)] # Create an empty list for each diagonal
+
+        for i in range(rows):
+            for j in range(columns):
+                d = i + j
+                # Alternate the direction of each diagonal
+                if d % 2 == 0:
+                    # add at beginning
+                    solution[d].insert(0, matrix[i][j].item())
+                else:
+                    # Add at end of the list
+                    solution[d].append(matrix[i][j].item())
+
+        # Combine all diagonals into a single list
+        result = []
+
+        for diagonal in solution:
+            result.extend(diagonal)
+
+        return result
+
+    @staticmethod
+    def inverse_zigzag(values): # Inverse process to ZigZag. Follows the same logic, but instead of reading the values in a zigzag order, we place them back in their original positions in the matrix.
+
+        rows = 8
+        columns = 8
+        matrix = np.zeros((rows, columns)) # Create an empty matrix
+        solution = [[] for i in range(rows + columns - 1)]  # Store the positions of each diagonal
+
+        for i in range(rows):
+            for j in range(columns):
+                d = i + j
+                if d % 2 == 0:
+                    solution[d].insert(0, (i, j))
+                else:
+                    solution[d].append((i, j))
+
+        # Place each value back in its original position
+        index = 0
+        for diagonal in solution:
+            for i, j in diagonal:
+                matrix[i, j] = values[index]
+                index += 1
+
+        return matrix
+
 # Round trip test: RGB → YUV → RGB
 # We use hardcoded RGB values as input to test the color conversion and evaluate the reconstruction error.
 
@@ -140,3 +191,45 @@ ColorTranslator.resize("input.jpeg", "eighth.png", 8)
 # ffmpeg -i input.jpeg -vf "scale=iw/8:ih/8" -sws_flags neighbor neighbor.png
 
 # From the output images, we can clearly see that bicubic produces smoother edges, while nearest neighbor produces harsher edges since it selects the closest pixel.
+
+################################
+# EXERCISE 5: Zigzag
+################################
+matrix = np.arange(64).reshape(8, 8) # Create an 8x8 matrix with values from 0 to 63
+zigzag_list = ColorTranslator.zigzag(matrix) # Convert the matrix into a zigzag list
+reconstructed_matrix = ColorTranslator.inverse_zigzag(zigzag_list) # Reconstruct the original matrix
+
+print("Original matrix:")
+print(matrix)
+
+print("Zigzag list:")
+print(zigzag_list)
+
+print("Reconstructed matrix:")
+print(reconstructed_matrix)
+
+print("Exactly equal:", np.array_equal(matrix, reconstructed_matrix))
+
+# Why this order? Zigzag places the most important image information first and groups the zeros towards the end, making the data easier to compress.
+
+# output: Original matrix:
+# [[ 0  1  2  3  4  5  6  7]
+#  [ 8  9 10 11 12 13 14 15]
+#  [16 17 18 19 20 21 22 23]
+#  [24 25 26 27 28 29 30 31]
+#  [32 33 34 35 36 37 38 39]
+#  [40 41 42 43 44 45 46 47]
+#  [48 49 50 51 52 53 54 55]
+#  [56 57 58 59 60 61 62 63]]
+# Zigzag list:
+# [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63]
+# Reconstructed matrix:
+# [[ 0  1  2  3  4  5  6  7]
+#  [ 8  9 10 11 12 13 14 15]
+#  [16 17 18 19 20 21 22 23]
+#  [24 25 26 27 28 29 30 31]
+#  [32 33 34 35 36 37 38 39]
+#  [40 41 42 43 44 45 46 47]
+#  [48 49 50 51 52 53 54 55]
+#  [56 57 58 59 60 61 62 63]]
+# Exactly equal: True --> The method works correctly, as the original and reconstructed matrices are exactly equal.
