@@ -126,6 +126,28 @@ The final verification command was:
 It successfully displayed FFmpeg version 6.1.2 and its associated libraries.
 
 ---
+## Exercise 3 – Migrating S1 code into services
+
+This section records the prompt used to reorganise the original Seminar 1 code into a modular structure for Practice 1.
+
+### Prompt 1 – Separating S1 code into services
+
+Using my original `first_seminar.py` from Seminar 1, separate the existing classes and functions into individual Python files inside a `services/` folder, grouping them according to their functionality. Preserve the original code, implementation, comments and variable names exactly; do not rewrite or improve the code. Provide the complete contents of each `.py` file and include the necessary imports between modules so they work together. Do not include the experiments, tests, print statements or result sections from S1.
+
+### Implementation and verification
+
+We copied the original classes and functions into separate service files, kept the FastAPI application from Exercise 1, and copied the original S1 tests into the new `tests/` folder, updating only their imports.
+
+We ran the tests using:
+
+`python -m pytest tests/ -v`
+
+All three original tests passed:
+- `test_zigzag_round_trip`
+- `test_rle_round_trip`
+- `test_dct_round_trip`
+
+---
 
 ## Notes
 
