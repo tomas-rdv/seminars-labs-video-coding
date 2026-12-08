@@ -14,6 +14,7 @@ pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.0
 pytest==9.2.0
+python-multipart==0.0.34
 PyWavelets==1.10.0
 scipy==1.18.1
 starlette==1.10.0

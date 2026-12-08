@@ -149,6 +149,17 @@ All three original tests passed:
 
 ---
 
+## Exercise 4 – Implementing the four API endpoints
+
+### Prompt 1 – Creating the API endpoints
+
+Using the services created from my Seminar 1 code, implement the four required endpoints in `app/main.py`: `/color/rgb-to-yuv`, `/image/resize`, `/image/chroma` and `/jpeg/encode`. Reuse the existing service classes and functions, and support the required JSON inputs, image uploads and responses.
+
+### Prompt 2 – Testing RGB to YUV
+
+What RGB values should I use to test the `/color/rgb-to-yuv` endpoint, and what YUV values should I expect? Help me verify that the API conversion is correct by comparing it with the original S1 implementation.
+
+---
 ## Notes
 
 The prompts have been edited for clarity and grammar while preserving their original intentions. Additional instructions have been included to make the development workflow clearer and more consistent.
