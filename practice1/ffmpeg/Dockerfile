@@ -1,8 +1,9 @@
-# Use an official Alpine Linux image
 FROM alpine:3.21
 
-# Install FFmpeg
-RUN apk add --no-cache ffmpeg
+RUN apk add --no-cache ffmpeg python3
 
-# Run FFmpeg when the container starts
-ENTRYPOINT ["ffmpeg"]
+WORKDIR /app
+
+COPY server.py .
+
+CMD ["python3", "server.py"]

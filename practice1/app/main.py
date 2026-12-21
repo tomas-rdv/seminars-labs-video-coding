@@ -2,6 +2,7 @@
 import os
 import tempfile
 import subprocess
+import requests
 
 import numpy as np
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks
@@ -92,6 +93,7 @@ async def resize_image(
 
 # 3. IMAGE CHROMA SUBSAMPLING
 
+
 @app.post("/image/chroma")
 async def chroma_image(
     background_tasks: BackgroundTasks,
@@ -110,22 +112,25 @@ async def chroma_image(
             detail="Choose 4:4:4, 4:2:2 or 4:2:0"
         )
 
-    input_path = tempfile.mktemp(suffix=os.path.splitext(file.filename)[1])
-    output_path = tempfile.mktemp(suffix=".png")
+    input_path = f"/data/{file.filename}"
+    output_path = f"/data/chroma_{file.filename.rsplit('.', 1)[0]}.png"
 
     try:
         with open(input_path, "wb") as f:
             f.write(await file.read())
 
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-v", "error",
-                "-i", input_path,
-                "-pix_fmt", formats[chroma],
-                output_path
-            ],
-            check=True
+        # Send processing request to FFmpeg container
+        response = requests.post(
+            "http://ffmpeg:9000",
+            json={
+                "input": input_path,
+                "output": output_path,
+                "pixel_format": formats[chroma]
+            },
+            timeout=60
         )
+
+        response.raise_for_status()
 
         background_tasks.add_task(os.remove, input_path)
         background_tasks.add_task(os.remove, output_path)
@@ -136,11 +141,14 @@ async def chroma_image(
             filename=f"chroma_{chroma.replace(':', '-')}.png",
             background=background_tasks
         )
+
     except Exception as e:
         for path in (input_path, output_path):
             if os.path.exists(path):
                 os.remove(path)
+
         raise HTTPException(status_code=500, detail=str(e))
+
 
 
 # 4. MINI-JPEG ENCODING

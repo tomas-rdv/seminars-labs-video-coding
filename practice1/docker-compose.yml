@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    container_name: jpeg-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - shared-data:/data
+    depends_on:
+      - ffmpeg
+
+  ffmpeg:
+    build: ./ffmpeg
+    container_name: ffmpeg-service
+    volumes:
+      - shared-data:/data
+
+volumes:
+  shared-data:
