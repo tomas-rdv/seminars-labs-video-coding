@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster API — Codec Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#111417;--panel:#1b2227;--line:#35434c;--fg:#e8eff4;--muted:#a3b2bb;--accent:#a9ef72}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+header{padding:24px 5vw;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+header strong{font-size:21px;letter-spacing:-.7px}header a{color:var(--muted);text-decoration:none}
+main{max-width:1280px;margin:auto;padding:36px 5vw}h1{font-size:clamp(35px,5vw,70px);letter-spacing:-.065em;line-height:1;margin:0 0 34px}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:22px}
+h2{font-size:17px;margin:0 0 18px;font-weight:650}label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin:18px 0 8px}
+input,select,button{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;background:#11171b;color:var(--fg);font:inherit}
+input[type=file]{padding:12px 8px;font-size:12px}button{background:var(--accent);color:#182014;font-weight:750;border:0;margin-top:22px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}progress{width:100%;height:8px;accent-color:var(--accent)}
+.status{color:var(--muted);margin:18px 0 0;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+video{width:100%;aspect-ratio:16/9;background:#080b0c;border-radius:10px;display:block}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:13px}
+.toolbar select{width:auto;padding:8px 12px}.pill{color:var(--accent);font-weight:bold;font-variant-numeric:tabular-nums}
+#outputs{display:grid;gap:8px;margin-top:20px}a.result{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--fg);text-decoration:none;border:1px solid var(--line);padding:12px;border-radius:8px}
+a.result:hover{border-color:var(--accent)}a.result span{color:var(--accent);font-size:12px}
+#meta{color:var(--muted);font-size:13px;margin-top:12px}footer{margin-top:24px;color:var(--muted);font-size:12px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}main{padding-top:22px}}
+</style></head>
+<body>
+<header><strong>MONSTER<span style="color:var(--accent)">.</span> API</strong><a href="/docs">API documentation ↗</a></header>
+<main><h1>Codec Studio.</h1>
+<div class="grid">
+<section class="panel"><h2>New encoding job</h2>
+<form id="encoding">
+<label for="source">Source video</label><input id="source" name="file" type="file" accept="video/*,.mkv,.webm" required>
+<label for="action">Output</label><select id="action" name="action"><option value="convert">Single codec</option><option value="ladder">Encoding ladder</option><option value="hls">Adaptive HLS stream</option></select>
+<div id="codecBox"><label for="codec">Codec</label><select id="codec" name="codec"><option value="vp8">VP8 · WebM</option><option value="vp9" selected>VP9 · WebM</option><option value="h265">H.265 · MP4</option><option value="av1">AV1 · MP4</option></select></div>
+<div id="bitrateBox"><label for="bitrate">Target bitrate (kbps)</label><input id="bitrate" type="number" name="bitrate_k" min="50" max="25000" value="1000" required></div>
+<button id="submit" type="submit">Start encoding</button>
+</form>
+<p id="status" class="status" role="status">Ready to encode</p><progress id="progress" max="1" value="0"></progress>
+</section>
+<section class="panel"><h2>Playback</h2><video controls playsinline id="video" muted></video>
+<div class="toolbar"><div>Playing: <span class="pill" id="current">—</span></div><div><label for="quality" style="display:inline;margin-right:8px">Quality</label><select id="quality" disabled><option value="-1">Auto</option></select></div></div>
+<div id="meta">Your output and download links will appear here.</div>
+<div id="outputs"></div></section>
+</div><footer>P1 + S2 + P2 · Video Coding · FastAPI / FFmpeg</footer></main>
+<script src="/p2/hls.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let engine=null, pollTimer=null;
+function resetPlayer(){
+  if(engine){engine.destroy(); engine=null;}
+  $('video').onresize=null; $('video').pause(); $('video').removeAttribute('src'); $('video').load();
+  $('quality').replaceChildren(new Option('Auto','-1')); $('quality').disabled=true;
+  $('current').textContent='—';
+}
+function playFile(url, label){
+  resetPlayer(); $('video').src=url; $('current').textContent=label;
+  $('video').play().catch(()=>{});
+}
+function playHls(url){
+  resetPlayer();
+  if(window.Hls && Hls.isSupported()){
+    engine=new Hls();
+    engine.loadSource(url); engine.attachMedia($('video'));
+    engine.on(Hls.Events.MANIFEST_PARSED,()=>{
+      engine.levels.forEach((level,i)=>$('quality').add(new Option(level.height+'p',i)));
+      $('quality').disabled=false;
+      $('video').play().catch(()=>{});
+    });
+    // Update the actual decoded resolution, not merely the requested HLS level.
+    $('video').onresize=()=>{
+      if(engine && $('video').videoHeight) $('current').textContent=$('video').videoHeight+'p';
+    };
+    engine.on(Hls.Events.ERROR,(_,event)=>{
+      if(event.fatal) $('meta').textContent='Playback error: '+event.details;
+    });
+    $('quality').onchange=()=>{
+      engine.currentLevel=Number($('quality').value);
+      if(Number($('quality').value)!==-1) $('video').play().catch(()=>{});
+    };
+  }else if($('video').canPlayType('application/vnd.apple.mpegurl')){
+    $('video').src=url; $('current').textContent='Auto (native HLS)';
+    $('video').play().catch(()=>{});
+  }else $('meta').textContent='HLS is not supported in this browser.';
+}
+function addOutput(url,label,playable=true){
+  const row=document.createElement('a');row.className='result';row.href=url;
+  row.download='';row.append(document.createTextNode(label));
+  const span=document.createElement('span');span.textContent='Download ↓';row.append(span);
+  $('outputs').append(row);
+  if(playable){
+    const preview=document.createElement('button');preview.type='button';
+    preview.style.cssText='width:auto;margin:0;padding:6px 12px;background:#35434c;color:#fff;font-size:12px';
+    preview.textContent='Preview';
+    preview.onclick=event=>{event.preventDefault();playFile(url,label);};
+    $('outputs').append(preview);
+  }
+}
+function present(result){
+  $('outputs').replaceChildren();
+  $('meta').textContent='Encoding complete. Browser playback depends on codec support.';
+  if(result.master){
+    playHls(result.master);
+    $('meta').textContent='Adaptive streaming · Auto selects a level; choose one manually to test switching.';
+    addOutput(result.master,'Master HLS playlist',false);
+  }else if(result.url){
+    addOutput(result.url,result.codec.toUpperCase()+' · '+(result.size_bytes/1000000).toFixed(2)+' MB',false);
+    playFile(result.url,result.codec.toUpperCase());
+  }
+  if(result.ladder){
+    result.ladder.forEach(rung=>addOutput(rung.url,rung.height+'p · '+rung.bitrate_k+' kbps',!result.master));
+    if(!result.master)playFile(result.ladder[0].url,result.ladder[0].height+'p');
+  }
+}
+async function status(url){
+  try{
+    const response=await fetch(url);if(!response.ok)throw Error('Could not read job.');
+    const job=await response.json();$('status').textContent=job.message;
+    $('progress').max=job.total;$('progress').value=job.completed;
+    if(job.state==='complete'){present(job.result);$('submit').disabled=false;}
+    else if(job.state==='error'){$('submit').disabled=false;}
+    else pollTimer=setTimeout(()=>status(url),700);
+  }catch(e){$('status').textContent=e.message;$('submit').disabled=false;}
+}
+$('action').onchange=()=>{
+  $('codecBox').hidden=$('action').value==='hls';
+  $('bitrateBox').hidden=$('action').value!=='convert';
+};
+$('encoding').onsubmit=async event=>{
+  event.preventDefault();clearTimeout(pollTimer);$('submit').disabled=true;
+  $('status').textContent='Uploading video…';$('progress').max=1;$('progress').value=0;
+  try{
+    const response=await fetch('/p2/jobs',{method:'POST',body:new FormData(event.target)});
+    if(!response.ok){const error=await response.json();throw Error(error.detail);}
+    const job=await response.json();await status(job.status_url);
+  }catch(e){$('status').textContent=e.message;$('submit').disabled=false;}
+};
+const job=new URLSearchParams(location.search).get('job');
+if(job && /^[0-9a-f]{32}$/.test(job))playHls('/p2/stream/'+job+'/master.m3u8');
+</script></body></html>
