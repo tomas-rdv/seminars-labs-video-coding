@@ -1,4 +1,3 @@
-
 import os
 import tempfile
 import subprocess
@@ -12,6 +11,16 @@ from pydantic import BaseModel
 from services.color import ColorTranslator
 from services.transforms import DCTCodec
 from services.mini_jpeg import MiniJPEG
+from app.s2 import router as s2_router      # For 03
+
+
+app = FastAPI(
+    title="JPEG as a Service",
+    description="API for JPEG",
+    version="1.0.0"
+)
+
+app.include_router(s2_router)                 # For 03
 
 
 app = FastAPI(
