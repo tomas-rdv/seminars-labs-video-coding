@@ -193,6 +193,13 @@ Generate pytest tests for every endpoint in my FastAPI app using FastAPI's TestC
 
 The AI generated tests for every endpoint assuming they all worked. When I ran `docker compose run --rm api pytest --cov=app --cov=services`, two tests failed with `500 Internal Server Error`: `test_resize` and `test_jpeg_encode`. The server logs showed `[Errno 2] No such file or directory: 'ffmpeg'`, which means `ColorTranslator.resize` and `MiniJPEG.encode_image` internally shell out to the `ffmpeg` binary — but `ffmpeg` was only installed in the FFmpeg container, not in the API container. The AI test was technically correct (the endpoint should return 200), but it exposed a missing dependency in the API Dockerfile. Fix: added `apt-get install -y ffmpeg` to the API Dockerfile. After rebuilding, the two tests passed and coverage rose from 64 % to above 70 %.
 
+---
+
+## Exercise 8 – README + architecture
+
+### Prompt 1 – Generate the README with a Mermaid diagram
+
+Generate a README.md for this project that a classmate can follow from scratch. Include: a short description of what the API does, the two-container architecture explained with a Mermaid diagram (API container with FastAPI, FFmpeg container with the Python HTTP server, Docker network, shared /data volume, which endpoints talk to which container), step-by-step instructions to clone and run the project with docker compose up, and one working curl example for each of the six endpoints (/health, /color/rgb-to-yuv, /image/resize, /image/chroma, /jpeg/encode, /battle). The curl examples must actually work when copy-pasted.
 
 ## Notes
 
