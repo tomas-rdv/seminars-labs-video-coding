@@ -1,0 +1,4 @@
+{'codec': 'vp8', 'encoder': '-c:v libvpx -deadline good -cpu-used 4', 'target_kbps': 1000, 'actual_kbps': 846.72, 'size_bytes': 2116799, 'encoding_seconds': 1.7451, 'vmaf': 98.363}
+{'codec': 'vp9', 'encoder': '-c:v libvpx-vp9 -deadline good -cpu-used 4', 'target_kbps': 1000, 'actual_kbps': 988.93, 'size_bytes': 2472320, 'encoding_seconds': 6.9833, 'vmaf': 98.5083}
+{'codec': 'h265', 'encoder': '-c:v libx265 -preset fast', 'target_kbps': 1000, 'actual_kbps': 1050.75, 'size_bytes': 2626885, 'encoding_seconds': 5.321, 'vmaf': 87.9072}
+{'codec': 'av1', 'encoder': '-c:v libaom-av1 -cpu-used 6', 'target_kbps': 1000, 'actual_kbps': 1134.18, 'size_bytes': 2835439, 'encoding_seconds': 21.8793, 'vmaf': 88.155}

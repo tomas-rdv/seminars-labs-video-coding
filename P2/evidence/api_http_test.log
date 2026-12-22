@@ -1,0 +1,28 @@
+INFO:     Started server process [8]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51626 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51632 - "POST /p2/convert HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51642 - "POST /p2/convert HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51646 - "POST /p2/convert HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51650 - "POST /p2/convert HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51654 - "POST /p2/ladder HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43664 - "GET /p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_1080.webm HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43668 - "GET /p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_720.webm HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43672 - "GET /p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_480.webm HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43686 - "GET /p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_360.webm HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43696 - "POST /p2/hls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48938 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/master.m3u8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48942 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_0.m3u8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48958 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_0_000.ts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48964 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_1.m3u8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48968 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_1_000.ts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48980 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_2.m3u8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48984 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_2_000.ts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48994 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_3.m3u8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49004 - "GET /p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/stream_3_000.ts HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [8]

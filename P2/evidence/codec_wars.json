@@ -1,0 +1,50 @@
+{
+  "source": "bbb.mp4",
+  "source_sha256": "f78f39603e6774907f2faafabf26a667f4a6fc31769ec304a8a8f7c62d280508",
+  "start_seconds": 60,
+  "duration_s": 20,
+  "target_kbps": 1000,
+  "resolution": "320x180",
+  "fps": "24/1",
+  "ffmpeg": "ffmpeg version n9.0.2-17-g2a571b6068-20260930 Copyright (c) 2000-2026 the FFmpeg developers",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "x86_64",
+  "results": [
+    {
+      "codec": "vp8",
+      "encoder": "-c:v libvpx -deadline good -cpu-used 4",
+      "target_kbps": 1000,
+      "actual_kbps": 846.72,
+      "size_bytes": 2116799,
+      "encoding_seconds": 1.7451,
+      "vmaf": 98.363
+    },
+    {
+      "codec": "vp9",
+      "encoder": "-c:v libvpx-vp9 -deadline good -cpu-used 4",
+      "target_kbps": 1000,
+      "actual_kbps": 988.93,
+      "size_bytes": 2472320,
+      "encoding_seconds": 6.9833,
+      "vmaf": 98.5083
+    },
+    {
+      "codec": "h265",
+      "encoder": "-c:v libx265 -preset fast",
+      "target_kbps": 1000,
+      "actual_kbps": 1050.75,
+      "size_bytes": 2626885,
+      "encoding_seconds": 5.321,
+      "vmaf": 87.9072
+    },
+    {
+      "codec": "av1",
+      "encoder": "-c:v libaom-av1 -cpu-used 6",
+      "target_kbps": 1000,
+      "actual_kbps": 1134.18,
+      "size_bytes": 2835439,
+      "encoding_seconds": 21.8793,
+      "vmaf": 88.155
+    }
+  ]
+}

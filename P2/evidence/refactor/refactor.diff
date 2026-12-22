@@ -1,0 +1,95 @@
+diff --git a/P2/evidence/refactor/p2_before.txt b/practice1/app/p2.py
+index 4cc4d3e..3df0f65 100644
+--- a/P2/evidence/refactor/p2_before.txt
++++ b/practice1/app/p2.py
+@@ -113,6 +113,26 @@ def make_hls(job, progress=None):
+             "master": public_url(job, "master.m3u8"), "player": f"/p2/player?job={job.name}"}
+ 
+ 
++def execute_action(job, action, codec, bitrate_k=1000, progress=None):
++    """Single execution path used by synchronous routes and queued GUI jobs."""
++    if action == "convert":
++        return convert_result(job, codec, bitrate_k)
++    if action == "ladder":
++        return {"codec": codec, "ladder": make_ladder(job, codec, progress=progress)}
++    return make_hls(job, progress)
++
++
++def sync_job(file, action, codec, bitrate_k=1000):
++    job = make_job(file)
++    try:
++        return job, execute_action(job, action, codec, bitrate_k)
++    except Exception as error:
++        shutil.rmtree(job, ignore_errors=True)
++        raise HTTPException(500, str(error)) from error
++    finally:
++        (job / "source").unlink(missing_ok=True)
++
++
+ def run_job(job, action, codec, bitrate_k):
+     total = {"convert": 1, "ladder": 4, "hls": 8}[action]
+ 
+@@ -121,12 +141,7 @@ def run_job(job, action, codec, bitrate_k):
+ 
+     try:
+         progress(0, "Encoding started")
+-        if action == "convert":
+-            result = convert_result(job, codec, bitrate_k)
+-        elif action == "ladder":
+-            result = {"codec": codec, "ladder": make_ladder(job, codec, progress=progress)}
+-        else:
+-            result = make_hls(job, progress)
++        result = execute_action(job, action, codec, bitrate_k, progress)
+         update(job, "complete", total, total, "Ready", result)
+     except Exception as error:
+         # Keep only status, not partial media files.
+@@ -172,41 +187,22 @@ def job_status(job_id: str):
+ @router.post("/convert")
+ def convert(background_tasks: BackgroundTasks, file: UploadFile = File(...),
+             codec: str = Form("vp9"), bitrate_k: int = Form(1000)):
+-    codec = validate_codec(codec, bitrate_k)
+-    job = make_job(file)
+-    try:
+-        result = convert_result(job, codec, bitrate_k)
+-        background_tasks.add_task(shutil.rmtree, job, True)
+-        return FileResponse(job / result["filename"], filename=result["filename"],
+-                            background=background_tasks)
+-    except Exception as error:
+-        shutil.rmtree(job, ignore_errors=True)
+-        raise HTTPException(500, str(error)) from error
++    job, result = sync_job(file, "convert", validate_codec(codec, bitrate_k), bitrate_k)
++    background_tasks.add_task(shutil.rmtree, job, True)
++    return FileResponse(job / result["filename"], filename=result["filename"],
++                        background=background_tasks)
+ 
+ 
+ @router.post("/ladder")
+ def ladder(file: UploadFile = File(...), codec: str = Form("h265")):
+-    codec = validate_codec(codec, 1000)
+-    job = make_job(file)
+-    try:
+-        return {"codec": codec, "ladder": make_ladder(job, codec)}
+-    except Exception as error:
+-        shutil.rmtree(job, ignore_errors=True)
+-        raise HTTPException(500, str(error)) from error
+-    finally:
+-        (job / "source").unlink(missing_ok=True)
++    _, result = sync_job(file, "ladder", validate_codec(codec, 1000))
++    return result
+ 
+ 
+ @router.post("/hls")
+ def hls(file: UploadFile = File(...)):
+-    job = make_job(file)
+-    try:
+-        return make_hls(job)
+-    except Exception as error:
+-        shutil.rmtree(job, ignore_errors=True)
+-        raise HTTPException(500, str(error)) from error
+-    finally:
+-        (job / "source").unlink(missing_ok=True)
++    _, result = sync_job(file, "hls", "h264")
++    return result
+ 
+ 
+ @router.post("/battle")

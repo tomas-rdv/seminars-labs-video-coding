@@ -1,0 +1,18 @@
+{"header" : {
+  "cloc_url"           : "github.com/AlDanial/cloc",
+  "cloc_version"       : "2.12",
+  "elapsed_seconds"    : 0.0249030590057373,
+  "n_files"            : 1,
+  "n_lines"            : 264,
+  "files_per_second"   : 40.1557093756881,
+  "lines_per_second"   : 10601.1072751817},
+"Python" :{
+  "nFiles": 1,
+  "blank": 43,
+  "comment": 5,
+  "code": 216},
+"SUM": {
+  "blank": 43,
+  "comment": 5,
+  "code": 216,
+  "nFiles": 1} }

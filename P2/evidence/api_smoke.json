@@ -1,0 +1,110 @@
+{
+  "vp8": {
+    "codec": "vp8",
+    "bytes": 356962,
+    "status": 200
+  },
+  "vp9": {
+    "codec": "vp9",
+    "bytes": 410664,
+    "status": 200
+  },
+  "h265": {
+    "codec": "hevc",
+    "bytes": 436574,
+    "status": 200
+  },
+  "av1": {
+    "codec": "av1",
+    "bytes": 585618,
+    "status": 200
+  },
+  "ladder": {
+    "codec": "vp9",
+    "ladder": [
+      {
+        "height": 1080,
+        "bitrate_k": 5000,
+        "size_bytes": 1904475,
+        "encoding_time_s": 11.5275,
+        "filename": "rung_1080.webm",
+        "url": "/p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_1080.webm"
+      },
+      {
+        "height": 720,
+        "bitrate_k": 3000,
+        "size_bytes": 1233413,
+        "encoding_time_s": 7.3409,
+        "filename": "rung_720.webm",
+        "url": "/p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_720.webm"
+      },
+      {
+        "height": 480,
+        "bitrate_k": 1500,
+        "size_bytes": 669718,
+        "encoding_time_s": 3.5176,
+        "filename": "rung_480.webm",
+        "url": "/p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_480.webm"
+      },
+      {
+        "height": 360,
+        "bitrate_k": 800,
+        "size_bytes": 419436,
+        "encoding_time_s": 1.9922,
+        "filename": "rung_360.webm",
+        "url": "/p2/stream/3d13d5c320a14ad89c817911e4ec2ec5/rung_360.webm"
+      }
+    ]
+  },
+  "hls": {
+    "codec": "h264",
+    "ladder": [
+      {
+        "height": 1080,
+        "bitrate_k": 5000,
+        "size_bytes": 2750398,
+        "encoding_time_s": 4.9797,
+        "filename": "rung_1080.mp4",
+        "url": "/p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/rung_1080.mp4",
+        "playlist": "stream_0.m3u8",
+        "width": 1920,
+        "audio": true
+      },
+      {
+        "height": 720,
+        "bitrate_k": 3000,
+        "size_bytes": 1640009,
+        "encoding_time_s": 2.4692,
+        "filename": "rung_720.mp4",
+        "url": "/p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/rung_720.mp4",
+        "playlist": "stream_1.m3u8",
+        "width": 1280,
+        "audio": true
+      },
+      {
+        "height": 480,
+        "bitrate_k": 1500,
+        "size_bytes": 863016,
+        "encoding_time_s": 0.8731,
+        "filename": "rung_480.mp4",
+        "url": "/p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/rung_480.mp4",
+        "playlist": "stream_2.m3u8",
+        "width": 854,
+        "audio": true
+      },
+      {
+        "height": 360,
+        "bitrate_k": 800,
+        "size_bytes": 497178,
+        "encoding_time_s": 0.5915,
+        "filename": "rung_360.mp4",
+        "url": "/p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/rung_360.mp4",
+        "playlist": "stream_3.m3u8",
+        "width": 640,
+        "audio": true
+      }
+    ],
+    "master": "/p2/stream/db6d5ccc9a9e41fb9d0430dc0879778c/master.m3u8",
+    "player": "/p2/player?job=db6d5ccc9a9e41fb9d0430dc0879778c"
+  }
+}

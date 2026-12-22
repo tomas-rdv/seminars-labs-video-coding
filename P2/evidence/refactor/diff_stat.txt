@@ -1,0 +1,2 @@
+ .../refactor/p2_before.txt => practice1/app/p2.py  | 62 ++++++++++------------
+ 1 file changed, 29 insertions(+), 33 deletions(-)

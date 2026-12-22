@@ -85,56 +85,9 @@ def measure(original, compressed):
 # P2 helpers (convert, quality, hls)
 # ------------------------------------------------------------------
 
-CODEC_FFMPEG = {
-    "vp8":  ["-c:v", "libvpx",     "-c:a", "libvorbis"],
-    "vp9":  ["-c:v", "libvpx-vp9", "-c:a", "libopus"],
-    "h265": ["-c:v", "libx265",    "-c:a", "aac"],
-    "av1":  ["-c:v", "libaom-av1", "-cpu-used", "8", "-c:a", "aac"],
-}
-
-
-def convert_video(input_path, output_path, codec, bitrate_k, height=None):
-    args = ["ffmpeg", "-y", "-v", "error", "-i", input_path]
-    if height:
-        args += ["-vf", f"scale=-2:{height}"]
-    else:
-        # ensure even dimensions (required by yuv420p encoders like x265/libaom)
-        args += ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
-    args += CODEC_FFMPEG[codec] + ["-b:v", f"{bitrate_k}k", output_path]
-    run_ffmpeg(args)
-
-
-def quality_metrics(reference, distorted):
-    """
-    alpine's ffmpeg is not built with --enable-libvmaf, so we fall back
-    to PSNR + SSIM, which are standard FFmpeg filters.
-    """
-    psnr, ssim = measure(reference, distorted)
-    return {"psnr": psnr, "ssim": ssim}
-
-
-def build_hls(input_path, output_dir):
-    os.makedirs(output_dir, exist_ok=True)
-    cmd = [
-        "ffmpeg", "-y", "-v", "error", "-i", input_path,
-        "-filter_complex",
-        "[0:v]split=4[v1][v2][v3][v4];"
-        "[v1]scale=-2:1080[v1o];"
-        "[v2]scale=-2:720[v2o];"
-        "[v3]scale=-2:480[v3o];"
-        "[v4]scale=-2:360[v4o]",
-        "-map", "[v1o]", "-c:v:0", "libx264", "-b:v:0", "5000k",
-        "-map", "[v2o]", "-c:v:1", "libx264", "-b:v:1", "3000k",
-        "-map", "[v3o]", "-c:v:2", "libx264", "-b:v:2", "1500k",
-        "-map", "[v4o]", "-c:v:3", "libx264", "-b:v:3", "800k",
-        "-map", "a:0?", "-c:a", "aac", "-b:a", "128k",
-        "-var_stream_map", "v:0,a:0 v:1,a:0 v:2,a:0 v:3,a:0",
-        "-master_pl_name", "master.m3u8",
-        "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "vod",
-        "-hls_segment_filename", f"{output_dir}/stream_%v_%03d.ts",
-        f"{output_dir}/stream_%v.m3u8",
-    ]
-    run_ffmpeg(cmd)
+from p2_codec import (
+    convert_video, quality_metrics, make_reference, package_rendition, stream_info
+)
 
 
 # ------------------------------------------------------------------
@@ -164,18 +117,31 @@ class FFmpegHandler(BaseHTTPRequestHandler):
                 self._send_json({"size": size, "psnr": psnr, "ssim": ssim})
 
             elif mode == "convert":
-                convert_video(data["input"], data["output"],
-                              data["codec"], data["bitrate_k"],
-                              data.get("height"))
-                self._send(200, b"Success")
+                elapsed = convert_video(
+                    data["input"], data["output"], data["codec"],
+                    data["bitrate_k"], data.get("height"),
+                    data.get("video_only", False), data.get("segment_seconds"),
+                )
+                self._send_json({"encoding_time_s": elapsed})
 
             elif mode == "vmaf":
                 metrics = quality_metrics(data["reference"], data["distorted"])
                 self._send_json(metrics)
 
-            elif mode == "hls":
-                build_hls(data["input"], data["output_dir"])
-                self._send(200, b"Success")
+            elif mode == "reference":
+                make_reference(data["input"], data["output"], data.get("start", 0))
+                self._send_json({"status": "ok"})
+
+            elif mode == "package":
+                self._send_json(package_rendition(
+                    data["input"], data["output_dir"], data["index"]
+                ))
+
+            elif mode == "probe":
+                try:
+                    self._send_json(stream_info(data["input"]))
+                except subprocess.CalledProcessError:
+                    self._send(422, b"Invalid or unsupported media")
 
             else:
                 self._send(400, b"Unknown mode")
@@ -198,6 +164,7 @@ class FFmpegHandler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(obj).encode())
 
 
-server = HTTPServer(("0.0.0.0", 9000), FFmpegHandler)
-print("FFmpeg server listening on port 9000", flush=True)
-server.serve_forever()
+if __name__ == "__main__":
+    server = HTTPServer(("0.0.0.0", 9000), FFmpegHandler)
+    print("FFmpeg server listening on port 9000", flush=True)
+    server.serve_forever()

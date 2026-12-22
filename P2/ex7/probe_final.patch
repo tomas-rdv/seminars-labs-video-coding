@@ -1,0 +1,114 @@
+diff --git a/practice1/app/p2.py b/practice1/app/p2.py
+--- a/practice1/app/p2.py
++++ b/practice1/app/p2.py
+@@ -23,10 +23,16 @@
+ PUBLIC_EXTENSIONS = {".webm", ".mp4", ".m3u8", ".ts"}
+ 
+ 
++class WorkerError(RuntimeError):
++    def __init__(self, status, message):
++        super().__init__(message)
++        self.status = status
++
++
+ def call_ffmpeg(mode, **payload):
+     response = requests.post(FFMPEG_URL, json={"mode": mode, **payload}, timeout=1800)
+     if response.status_code != 200:
+-        raise RuntimeError(response.text[-1000:])
++        raise WorkerError(response.status_code, response.text[-1000:])
+     return response.json()
+ 
+ 
+@@ -203,6 +209,29 @@
+ def hls(file: UploadFile = File(...)):
+     _, result = sync_job(file, "hls", "h264")
+     return result
++
++
++@router.post("/probe")
++def inspect_video(file: UploadFile = File(...)):
++    """Read media properties before starting a potentially expensive encode."""
++    job = make_job(file)
++    try:
++        result = call_ffmpeg("probe", input=str(job / "source"))
++        if not any(s.get("codec_type") == "video" for s in result["streams"]):
++            raise HTTPException(422, "No video stream found")
++        return result
++    except HTTPException:
++        raise
++    except requests.Timeout as error:
++        raise HTTPException(504, "Media worker timed out") from error
++    except WorkerError as error:
++        status = 422 if error.status == 422 else 502
++        message = "Invalid or unsupported video" if status == 422 else "Media worker failed"
++        raise HTTPException(status, message) from error
++    except (requests.RequestException, ValueError, KeyError) as error:
++        raise HTTPException(502, "Media worker unavailable or returned invalid data") from error
++    finally:
++        shutil.rmtree(job, ignore_errors=True)
+ 
+ 
+ @router.post("/battle")
+diff --git a/practice1/tests/test_p2.py b/practice1/tests/test_p2.py
+--- a/practice1/tests/test_p2.py
++++ b/practice1/tests/test_p2.py
+@@ -1,6 +1,7 @@
+ """API contracts and cleanup: fake worker for fast deterministic unit tests."""
+ from pathlib import Path
+ import pytest
++import requests
+ from fastapi.testclient import TestClient
+ from app import p2
+ from app.main import app
+@@ -15,7 +16,9 @@
+             Path(payload["output"]).write_bytes(b"encoded-video")
+             return {"encoding_time_s": 0.1}
+         if mode == "probe":
+-            return {"duration_s": 20}
++            return {"duration_s": 20, "size_bytes": 13,
++                    "streams": [{"codec_type": "video", "codec_name": "h264",
++                                 "width": 320, "height": 180}]}
+         if mode == "vmaf":
+             return {"vmaf": 90.0}
+         if mode == "package":
+@@ -95,3 +98,40 @@
+ def test_ui(client):
+     assert "Codec Studio" in client.get("/p2/player").text
+     assert client.get("/p2/hls.js").status_code == 200
++
++
++def test_probe(client, monkeypatch):
++    response = upload(client, "probe")
++    assert response.status_code == 200
++    assert response.json() == {"duration_s": 20, "size_bytes": 13,
++                               "streams": [{"codec_type": "video", "codec_name": "h264",
++                                            "width": 320, "height": 180}]}
++    assert not list(p2.DATA_DIR.iterdir())
++
++    def invalid(*args, **kwargs):
++        raise p2.WorkerError(422, "invalid input")
++    monkeypatch.setattr(p2, "call_ffmpeg", invalid)
++    assert upload(client, "probe").status_code == 422
++    assert not list(p2.DATA_DIR.iterdir())
++
++
++def test_probe_audio_only(client, monkeypatch):
++    monkeypatch.setattr(p2, "call_ffmpeg", lambda *args, **kwargs:
++                        {"streams": [{"codec_type": "audio"}]})
++    assert upload(client, "probe").status_code == 422
++    assert not list(p2.DATA_DIR.iterdir())
++
++
++@pytest.mark.parametrize("error,expected", [(requests.Timeout(), 504),
++                                            (requests.ConnectionError(), 502),
++                                            (p2.WorkerError(500, "failed"), 502)])
++def test_probe_worker_failure(client, monkeypatch, error, expected):
++    def fail(*args, **kwargs):
++        raise error
++    monkeypatch.setattr(p2, "call_ffmpeg", fail)
++    assert upload(client, "probe").status_code == expected
++    assert not list(p2.DATA_DIR.iterdir())
++
++
++def test_probe_empty(client):
++    assert client.post("/p2/probe", files={"file": ("empty.mp4", b"")}).status_code == 400

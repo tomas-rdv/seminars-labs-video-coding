@@ -1,60 +1,18 @@
-
-# AI Context — Video Coding Monster API
-
-## Project
-
-- S1: Image coding, DCT, JPEG and wavelet transforms.
-- P1: JPEG as a Service using FastAPI.
-- S2: MPEG-4 video processing endpoints.
-- P2: Codec conversion, Codec Wars, encoding ladder,
-  adaptive streaming and AI pipelines.
+# AI coding context — Monster API
 
 ## Architecture
+- S1 remains untouched. P1 retains its image-coding algorithms, routes and JPEG/JPEG2000 battle.
+- S2 is the real router at practice1/app/s2.py; use practice1/media via S2_MEDIA_DIR. Never replace it with a stub.
+- practice1/app/main.py registers S2 and P2; app/p2.py is the P2 API and app/p2_ui.html is the GUI.
+- API and FFmpeg worker share /data. P2 sends JSON POSTs to the worker using mode, input and output fields. The worker's P2 codec functions are in ffmpeg/p2_codec.py, alongside the original P1 worker.
+- P2 uses imageio-ffmpeg's pinned VMAF-enabled binary, system ffprobe, and OpenJPEG. Docker's worker uses linux/amd64 for that binary; timings depend on CPU/emulation.
 
-One FastAPI application with two Docker containers.
-
-- app/main.py: original P1 endpoints.
-- app/s2.py: S2 router under /s2.
-- app/p2.py: P2 router under /p2.
-- services/: reusable image coding algorithms.
-- ffmpeg/server.py: FFmpeg processing service.
-
-The API container runs local FFmpeg commands for S2
-and parts of P1. P2 delegates codec processing to the
-FFmpeg container through HTTP requests.
-
-The containers share /data. S2 media files are stored
-in practice1/media/ and mounted at /s2-media.
-
-## Development rules
-
-- Preserve all existing endpoints and functionality.
-- Reuse existing functions instead of duplicating code.
-- Use Python, FastAPI and commented, readable code.
-- Validate inputs and prevent path traversal.
-- Use subprocess argument lists when calling FFmpeg.
-- Never commit generated audio or video files.
-- Keep real test results, logs and evidence.
-- Never invent measurements or verification results.
-
-## Verification
-
-Run the application with:
-
-    cd practice1
-    docker compose up --build
-
-Swagger UI: http://localhost:8000/docs
-
-Run local regression tests with:
-
-    cd practice1
-    python -m pytest -q tests
-
-## Current P2 priorities
-
-- Verify all four video codecs.
-- Implement real VMAF measurements.
-- Validate the encoding ladder.
-- Fix HLS packaging and adaptive playback.
-- Add frontend, automated tests and agent evaluation.
+## Work rules
+- Preserve previous endpoints and keep Python code simple, with explicit FFmpeg argument lists (never shell=True).
+- Use a unique directory per upload. Do not trust filenames; reject invalid codecs, bitrates and traversal.
+- Reuse the encoder function for conversion, ladder and benchmark. HLS packages the actual ladder, with keyframes every four seconds and optional audio.
+- Never substitute PSNR, SSIM, or vmafmotion for VMAF. Compare the same 20 s reference, no audio, same resolution/frame rate/target bitrate; measure actual output size, encoding time and VMAF.
+- Don't invent logs, benchmark results, GitHub links, reviews or screenshots.
+- Don't commit media; preserve code, small screenshots, text and JSON evidence. Keep secrets and .env out of Git.
+- Validate changes with `cd practice1 && python -m pytest -q tests`. Run HTTP smoke test and browser demo using P2/scripts/verify_p2.py.
+- A PR must have acceptance criteria, tests, real review, and a human decision.

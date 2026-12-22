@@ -1,0 +1,17 @@
+[
+  {
+    "selection": "360p",
+    "playing": "360p",
+    "videoHeight": 720
+  },
+  {
+    "selection": "720p",
+    "playing": "720p",
+    "videoHeight": 720
+  },
+  {
+    "selection": "1080p",
+    "playing": "1080p",
+    "videoHeight": 360
+  }
+]

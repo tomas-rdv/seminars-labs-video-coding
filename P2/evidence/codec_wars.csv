@@ -1,0 +1,5 @@
+codec,encoder,target_kbps,actual_kbps,size_bytes,encoding_seconds,vmaf
+vp8,-c:v libvpx -deadline good -cpu-used 4,1000,846.72,2116799,1.7451,98.363
+vp9,-c:v libvpx-vp9 -deadline good -cpu-used 4,1000,988.93,2472320,6.9833,98.5083
+h265,-c:v libx265 -preset fast,1000,1050.75,2626885,5.321,87.9072
+av1,-c:v libaom-av1 -cpu-used 6,1000,1134.18,2835439,21.8793,88.155

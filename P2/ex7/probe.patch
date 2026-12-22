@@ -1,0 +1,64 @@
+diff --git a/practice1/app/p2.py b/practice1/app/p2.py
+--- a/practice1/app/p2.py
++++ b/practice1/app/p2.py
+@@ -203,6 +203,23 @@
+ def hls(file: UploadFile = File(...)):
+     _, result = sync_job(file, "hls", "h264")
+     return result
++
++
++@router.post("/probe")
++def inspect_video(file: UploadFile = File(...)):
++    """Read media properties before starting a potentially expensive encode."""
++    job = make_job(file)
++    try:
++        result = call_ffmpeg("probe", input=str(job / "source"))
++        if not any(s.get("codec_type") == "video" for s in result["streams"]):
++            raise HTTPException(422, "No video stream found")
++        return result
++    except HTTPException:
++        raise
++    except Exception as error:
++        raise HTTPException(422, "Invalid or unsupported video") from error
++    finally:
++        shutil.rmtree(job, ignore_errors=True)
+ 
+ 
+ @router.post("/battle")
+diff --git a/practice1/tests/test_p2.py b/practice1/tests/test_p2.py
+--- a/practice1/tests/test_p2.py
++++ b/practice1/tests/test_p2.py
+@@ -15,7 +15,9 @@
+             Path(payload["output"]).write_bytes(b"encoded-video")
+             return {"encoding_time_s": 0.1}
+         if mode == "probe":
+-            return {"duration_s": 20}
++            return {"duration_s": 20, "size_bytes": 13,
++                    "streams": [{"codec_type": "video", "codec_name": "h264",
++                                 "width": 320, "height": 180}]}
+         if mode == "vmaf":
+             return {"vmaf": 90.0}
+         if mode == "package":
+@@ -95,3 +97,22 @@
+ def test_ui(client):
+     assert "Codec Studio" in client.get("/p2/player").text
+     assert client.get("/p2/hls.js").status_code == 200
++
++
++def test_probe(client, monkeypatch):
++    response = upload(client, "probe")
++    assert response.status_code == 200 and response.json()["streams"][0]["width"] == 320
++    assert not list(p2.DATA_DIR.iterdir())
++
++    def invalid(*args, **kwargs):
++        raise RuntimeError("invalid input")
++    monkeypatch.setattr(p2, "call_ffmpeg", invalid)
++    assert upload(client, "probe").status_code == 422
++    assert not list(p2.DATA_DIR.iterdir())
++
++
++def test_probe_audio_only(client, monkeypatch):
++    monkeypatch.setattr(p2, "call_ffmpeg", lambda *args, **kwargs:
++                        {"streams": [{"codec_type": "audio"}]})
++    assert upload(client, "probe").status_code == 422
++    assert not list(p2.DATA_DIR.iterdir())

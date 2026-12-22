@@ -13,6 +13,9 @@ services:
       - ffmpeg
 
   ffmpeg:
+    # The pinned VMAF-enabled imageio-ffmpeg binary is linux/amd64.
+    # Docker Desktop emulates it on Apple Silicon.
+    platform: linux/amd64
     build: ./ffmpeg
     container_name: ffmpeg-service
     volumes:
