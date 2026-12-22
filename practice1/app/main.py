@@ -191,3 +191,68 @@ async def jpeg_encode(
     finally:
         if os.path.exists(input_path):
             os.remove(input_path)
+
+
+# 5. BATTLE: JPEG vs JPEG2000
+
+@app.post("/battle")
+async def battle(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    target_size_kb: int = Form(50)
+):
+    if target_size_kb < 1:
+        raise HTTPException(status_code=400, detail="target_size_kb must be positive")
+
+    base_name = file.filename.rsplit(".", 1)[0]
+    original_path = f"/data/{file.filename}"
+    jpeg_path = f"/data/{base_name}_battle.jpg"
+    jp2_path = f"/data/{base_name}_battle.jp2"
+
+    try:
+        with open(original_path, "wb") as f:
+            f.write(await file.read())
+
+        jpeg_resp = requests.post(
+            "http://ffmpeg:9000",
+            json={
+                "mode": "battle",
+                "codec": "jpeg",
+                "input": original_path,
+                "output": jpeg_path,
+                "target_size_kb": target_size_kb,
+            },
+            timeout=120,
+        )
+        jpeg_resp.raise_for_status()
+        jpeg_result = jpeg_resp.json()
+
+        jp2_resp = requests.post(
+            "http://ffmpeg:9000",
+            json={
+                "mode": "battle",
+                "codec": "jpeg2000",
+                "input": original_path,
+                "output": jp2_path,
+                "target_size_kb": target_size_kb,
+            },
+            timeout=120,
+        )
+        jp2_resp.raise_for_status()
+        jp2_result = jp2_resp.json()
+
+        background_tasks.add_task(os.remove, original_path)
+        background_tasks.add_task(os.remove, jpeg_path)
+        background_tasks.add_task(os.remove, jp2_path)
+
+        return {
+            "target_size_kb": target_size_kb,
+            "jpeg": jpeg_result,
+            "jpeg2000": jp2_result,
+        }
+
+    except Exception as e:
+        for path in (original_path, jpeg_path, jp2_path):
+            if os.path.exists(path):
+                os.remove(path)
+        raise HTTPException(status_code=500, detail=str(e))
