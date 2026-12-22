@@ -1,0 +1,8 @@
+Write one standalone Python module using FastAPI with app = FastAPI().
+Implement GET /tracks?source=filename to count all streams in an MP4 using
+ffprobe JSON via subprocess (no shell). Read files only from the directory
+configured by the S2_MEDIA_DIR environment variable. Reject path traversal
+with HTTP 400 and a missing file with HTTP 404. Return JSON exactly shaped
+as {"track_count": 4, "tracks": [{"index": 0, "type": "video", "codec": "h264"}, ...]}.
+Return HTTP 422 when ffprobe fails. Do not write tests or additional routes.
+Output only the Python code.

@@ -1,0 +1,19 @@
+{
+  "source": "bbb.mp4",
+  "label": "Big Buck Bunny (Blender official 320x180 release)",
+  "start_seconds": 60,
+  "ffmpeg_version": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "sha256": "f78f39603e6774907f2faafabf26a667f4a6fc31769ec304a8a8f7c62d280508",
+  "video_info": {
+    "codec": "h264",
+    "profile": "Constrained Baseline",
+    "level": 13,
+    "width": 320,
+    "height": 180,
+    "fps": 24.0,
+    "pixel_format": "yuv420p",
+    "video_bitrate": "702655",
+    "duration": "596.458333",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2"
+  }
+}

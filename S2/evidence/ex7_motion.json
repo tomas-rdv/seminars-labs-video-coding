@@ -1,0 +1,13 @@
+{
+  "endpoint": {
+    "filename": "motion.mp4",
+    "size_bytes": 1230147
+  },
+  "frame_5s_md5": {
+    "no_filter": "MD5=0a1ed541bae7d347c586e33a12a3aa42",
+    "first_filter_without_export": "MD5=0a1ed541bae7d347c586e33a12a3aa42",
+    "corrected_both": "MD5=56f7f547a808212e1866819f1aed39b2",
+    "motion_vectors_only": "MD5=da2c82e5080393d3fa983dc3d4e3be62",
+    "blocks_only": "MD5=d8a32ea5dd57e232a093b56cf880bed4"
+  }
+}

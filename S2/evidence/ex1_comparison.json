@@ -1,0 +1,15 @@
+{
+  "comparison_scope": "Initial draft vs context-aligned revision, same ChatGPT session; not isolated agent runs.",
+  "before": {
+    "valid_request_status": 200,
+    "odd_width_status": 500,
+    "uses_media_filename_policy": false,
+    "shared_error_handling": false
+  },
+  "after": {
+    "valid_request_status": 200,
+    "odd_width_status": 400,
+    "uses_media_filename_policy": true,
+    "shared_error_handling": true
+  }
+}

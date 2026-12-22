@@ -6,6 +6,9 @@ services:
       - "8000:8000"
     volumes:
       - shared-data:/data
+      - ./media:/s2-media
+    environment:
+      S2_MEDIA_DIR: /s2-media
     depends_on:
       - ffmpeg
 

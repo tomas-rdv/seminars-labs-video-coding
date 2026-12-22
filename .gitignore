@@ -11,3 +11,5 @@ __pycache__/
 .venv/
 .DS_Store
 hls_output/
+practice1/media/*
+!practice1/media/.gitkeep

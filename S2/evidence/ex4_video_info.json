@@ -1,0 +1,12 @@
+{
+  "codec": "h264",
+  "profile": "High",
+  "level": 10,
+  "width": 160,
+  "height": 90,
+  "fps": 24,
+  "pixel_format": "yuv420p",
+  "video_bitrate": "64492",
+  "duration": "20.010000",
+  "container": "mov,mp4,m4a,3gp,3g2,mj2"
+}

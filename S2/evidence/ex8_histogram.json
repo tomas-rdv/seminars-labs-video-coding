@@ -1,0 +1,18 @@
+{
+  "endpoint": {
+    "filename": "histogram.mp4",
+    "size_bytes": 646206
+  },
+  "ffprobe": {
+    "codec": "h264",
+    "profile": "High",
+    "level": 21,
+    "width": 256,
+    "height": 636,
+    "fps": 24.0,
+    "pixel_format": "yuv420p",
+    "video_bitrate": "257360",
+    "duration": "20.000000",
+    "container": "mov,mp4,m4a,3gp,3g2,mj2"
+  }
+}

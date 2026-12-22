@@ -1,0 +1,14 @@
+{
+  "candidate": "chatgpt.py",
+  "nonblank_lines": 29,
+  "tests_passed": 5,
+  "tests_total": 5,
+  "checks": {
+    "four_tracks": true,
+    "one_track": true,
+    "traversal": true,
+    "missing": true,
+    "malformed_media": true
+  },
+  "test_runtime_seconds": 0.086
+}
