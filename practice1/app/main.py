@@ -12,6 +12,7 @@ from services.color import ColorTranslator
 from services.transforms import DCTCodec
 from services.mini_jpeg import MiniJPEG
 from app.s2 import router as s2_router      # For 03
+from app.p2 import router as p2_router   # For 04
 
 
 app = FastAPI(
@@ -21,6 +22,7 @@ app = FastAPI(
 )
 
 app.include_router(s2_router)                 # For 03
+app.include_router(p2_router)          # For 04 
 
 
 # JPEG luminance quantization table

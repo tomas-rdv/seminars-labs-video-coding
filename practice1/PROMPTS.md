@@ -211,6 +211,32 @@ Review my API Dockerfile, my FFmpeg Dockerfile, my docker-compose.yml and my .do
 
 
 
+
+---
+
+## Practice 2 – Codec Wars & the Monster API
+
+### Prompt 1 – Level up the agent
+
+Starting from the AI_CONTEXT.md we wrote in S2, improve it for P2: add the P2 architecture extension (app/p2.py with a router), document the delegation pattern (POST JSON to http://ffmpeg:9000 with a `mode` field), list the new modes we will add (convert, vmaf, hls), add project rules (never delete existing endpoints, never commit videos, always extend the ffmpeg Dockerfile rather than install codecs in the API image), and give the agent a first real task: create app/p2.py with a /p2/convert endpoint for VP8/VP9/H265/AV1.
+
+### Prompt 2 – Codec converter
+
+Write an endpoint `POST /p2/convert` that takes a video upload, a codec (vp8/vp9/h265/av1) and a bitrate in kbps, delegates the encoding to the ffmpeg container through a new `mode: "convert"` in ffmpeg/server.py, and returns the encoded file. Use the right container per codec: webm for VP8/VP9, mp4 for H.265 and AV1. Audio codecs must be compatible (libvorbis/libopus for webm, aac for mp4).
+
+### Prompt 3 – Codec Wars
+
+Write an endpoint `POST /p2/battle` that encodes the uploaded video with the 4 codecs at the same bitrate, measures encoding time and file size, and calls a new `mode: "vmaf"` in ffmpeg/server.py that returns the mean VMAF score of the encoded file vs the original using FFmpeg's libvmaf filter. The endpoint returns a JSON mapping each codec to {size_bytes, encoding_time_s, vmaf}.
+
+### Prompt 4 – Encoding ladder
+
+Write an endpoint `POST /p2/ladder` that reuses the convert mode to produce 1080p/720p/480p/360p renditions at 5000/3000/1500/800 kbps with the chosen codec (default h265). Return the ladder as a JSON list with height, bitrate and resulting file size. Justify in the report why those resolutions and bitrates were chosen.
+
+### Prompt 5 – HLS packaging
+
+Add a `mode: "hls"` in ffmpeg/server.py that runs one FFmpeg command producing a 4-rendition HLS output (1080/720/480/360 H.264, aac audio, 4-second segments, master.m3u8 on top). Add a `POST /p2/hls` endpoint that packages an uploaded video, and a `GET /p2/stream/{file}` route that serves the resulting .m3u8 and .ts files with correct mime types. Add a tiny `GET /p2/player` HTML page using hls.js to play the stream, which the reviewer can open at http://localhost:8000/p2/player to see quality switching when they throttle the network in dev tools.
+
+
 ## Notes
 
 The prompts have been edited for clarity and grammar while preserving their original intentions. Additional instructions have been included to make the development workflow clearer and more consistent.
