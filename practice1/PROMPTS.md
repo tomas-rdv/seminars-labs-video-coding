@@ -160,6 +160,40 @@ Using the services created from my Seminar 1 code, implement the four required e
 What RGB values should I use to test the `/color/rgb-to-yuv` endpoint, and what YUV values should I expect? Help me verify that the API conversion is correct by comparing it with the original S1 implementation.
 
 ---
+
+## Exercise 6 – Battle
+
+### Prompt 1 – Context 
+
+For exercise 6 I need to add a /battle endpoint that compares my JPEG vs JPEG2000 for a target file size, returning PSNR and SSIM of each. In S1 I used ffmpeg's built-in psnr and ssim filters from the terminal, so I want the same approach inside the ffmpeg container (no scikit-image). Extend ffmpeg/server.py so it accepts a "mode": "battle" with codec (jpeg or jpeg2000) and target_size_kb, encodes the image with ffmpeg at a quality that approximately hits the target, and returns size, PSNR and SSIM measured by ffmpeg itself. Give me the full updated server.py.
+
+### Prompt 2 – main 
+
+We also have to change the main.py to add a POST for the battle that use both methods and compare.
+
+### Prompt 3 – Error 
+docker compose up worked, both containers up, but POST /battle in /docs returned 500 Server Error for url: http://ffmpeg:9000/. The ffmpeg container log showed the native alpine ffmpeg does not include libopenjpeg, which my initial server.py was using. Help me diagnose, then fix: first switch to the native jpeg2000 encoder; after discovering it does not do rate control (output was 923 KB on a 50 KB target), install openjpeg-tools in the ffmpeg Dockerfile and use opj_compress with -r RATIO for proper rate control.
+
+### Prompt 4 – Pre-existing /jpeg/encode bug
+While testing /battle, I noticed /jpeg/encode started returning `[Errno 2] No such file or directory: 'ffmpeg'`. Trace where in my `MiniJPEG` class (from services/) this ffmpeg call is being made and tell me whether I should either install ffmpeg in the API container's Dockerfile or move the call into the ffmpeg container.
+
+### Prompt 5 – Unfair comparison (JPEG2000 output too big)
+
+The `/battle` endpoint works but the file sizes are not comparable: with `target_size_kb=50`, JPEG came out at around 75 KB while JPEG2000 came out at 923 KB. That is almost 18 times bigger than the target, so the PSNR and SSIM numbers are not a fair comparison between the two codecs. Help me find out why the ffmpeg native `jpeg2000` encoder ignores the `-compression_level` value, and fix it so JPEG2000 also respects the target size.
+
+---
+
+## Exercise 7 – Tests
+
+### Prompt 1 – Generate real tests and run them in Docker
+
+Generate pytest tests for every endpoint in my FastAPI app using FastAPI's TestClient. I want real tests that actually exercise each endpoint and may fail if something is wrong, not fake tests that always return true. Tell me what to add to `requirements.txt`, what to change in the API Dockerfile so the `tests/` folder is included in the image, and what command to run with `docker compose` so that both containers start and tests reach at least 70% coverage with `pytest-cov`.
+
+### Prompt 2 – AI test that was wrong, and the fix
+
+The AI generated tests for every endpoint assuming they all worked. When I ran `docker compose run --rm api pytest --cov=app --cov=services`, two tests failed with `500 Internal Server Error`: `test_resize` and `test_jpeg_encode`. The server logs showed `[Errno 2] No such file or directory: 'ffmpeg'`, which means `ColorTranslator.resize` and `MiniJPEG.encode_image` internally shell out to the `ffmpeg` binary — but `ffmpeg` was only installed in the FFmpeg container, not in the API container. The AI test was technically correct (the endpoint should return 200), but it exposed a missing dependency in the API Dockerfile. Fix: added `apt-get install -y ffmpeg` to the API Dockerfile. After rebuilding, the two tests passed and coverage rose from 64 % to above 70 %.
+
+
 ## Notes
 
 The prompts have been edited for clarity and grammar while preserving their original intentions. Additional instructions have been included to make the development workflow clearer and more consistent.
