@@ -201,6 +201,16 @@ The AI generated tests for every endpoint assuming they all worked. When I ran `
 
 Generate a README.md for this project that a classmate can follow from scratch. Include: a short description of what the API does, the two-container architecture explained with a Mermaid diagram (API container with FastAPI, FFmpeg container with the Python HTTP server, Docker network, shared /data volume, which endpoints talk to which container), step-by-step instructions to clone and run the project with docker compose up, and one working curl example for each of the six endpoints (/health, /color/rgb-to-yuv, /image/resize, /image/chroma, /jpeg/encode, /battle). The curl examples must actually work when copy-pasted.
 
+---
+
+## Exercise 9 – AI review of the infrastructure
+
+### Prompt 1 – Review of Dockerfiles and compose file
+
+Review my API Dockerfile, my FFmpeg Dockerfile, my docker-compose.yml and my .dockerignore (if any) from a production perspective. Focus on: image size (am I copying things I don't need, could I use a smaller base, could I use multi-stage), security (running as root, exposed ports, baked secrets), build reproducibility (pinned versions, layer caching, copying requirements before code), and cleanliness (unused packages, unnecessary RUN layers). Give me a numbered list of concrete suggestions. For each suggestion say what to change and why.
+
+
+
 ## Notes
 
 The prompts have been edited for clarity and grammar while preserving their original intentions. Additional instructions have been included to make the development workflow clearer and more consistent.
