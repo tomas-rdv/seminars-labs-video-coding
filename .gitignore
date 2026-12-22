@@ -1,0 +1,13 @@
+*.mp4
+*.webm
+*.mkv
+*.ts
+*.m4s
+*.y4m
+*.jp2
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store
+hls_output/
