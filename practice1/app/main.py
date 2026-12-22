@@ -23,13 +23,6 @@ app = FastAPI(
 app.include_router(s2_router)                 # For 03
 
 
-app = FastAPI(
-    title="JPEG as a Service",
-    description="API for JPEG",
-    version="1.0.0"
-)
-
-
 # JPEG luminance quantization table
 QUANTIZATION_TABLE = np.array([
     [16, 11, 10, 16, 24, 40, 51, 61],
