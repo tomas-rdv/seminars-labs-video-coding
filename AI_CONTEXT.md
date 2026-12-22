@@ -1,48 +1,60 @@
+
 # AI Context — Video Coding Monster API
 
 ## Project
 
-Dockerized FastAPI image/video processing API built across three practices:
-- **P1 (practice1/)** – JPEG as a Service.
-- **S2 extension** – video endpoints mounted at `app/s2.py` (prefix `/s2`).
-- **P2 extension** – codec converter, Codec Wars, encoding ladder, HLS streaming, mounted at `app/p2.py` (prefix `/p2`).
-
-One FastAPI app, two Docker containers.
+- S1: Image coding, DCT, JPEG and wavelet transforms.
+- P1: JPEG as a Service using FastAPI.
+- S2: MPEG-4 video processing endpoints.
+- P2: Codec conversion, Codec Wars, encoding ladder,
+  adaptive streaming and AI pipelines.
 
 ## Architecture
 
-- **jpeg-api**: Python 3.12 slim + ffmpeg + FastAPI, port 8000.
-- **ffmpeg-service**: Alpine + ffmpeg + openjpeg-tools + a tiny Python HTTP server on port 9000.
-- **Shared volume** `/data` for file exchange, compose network for the HTTP control plane.
+One FastAPI application with two Docker containers.
 
-## Conventions
+- app/main.py: original P1 endpoints.
+- app/s2.py: S2 router under /s2.
+- app/p2.py: P2 router under /p2.
+- services/: reusable image coding algorithms.
+- ffmpeg/server.py: FFmpeg processing service.
 
-- One module per practice (`app/main.py`, `app/s2.py`, `app/p2.py`), mounted as routers.
-- Any ffmpeg work goes through a JSON POST to `http://ffmpeg:9000` with a `mode` field.
-- Uploads land in `/data/<name>`, outputs in `/data/<prefix>_<name>`. Cleanup with BackgroundTasks.
-- Validate inputs with `HTTPException(400, ...)` before touching disk.
-- snake_case for Python, kebab-case for endpoint paths.
+The API container runs local FFmpeg commands for S2
+and parts of P1. P2 delegates codec processing to the
+FFmpeg container through HTTP requests.
 
-## How to run
+The containers share /data. S2 media files are stored
+in practice1/media/ and mounted at /s2-media.
 
-```bash
-cd practice1
-docker compose up --build
-# http://localhost:8000/docs
-```
+## Development rules
 
-Tests: `docker compose run --rm api pytest --cov=app --cov=services`.
+- Preserve all existing endpoints and functionality.
+- Reuse existing functions instead of duplicating code.
+- Use Python, FastAPI and commented, readable code.
+- Validate inputs and prevent path traversal.
+- Use subprocess argument lists when calling FFmpeg.
+- Never commit generated audio or video files.
+- Keep real test results, logs and evidence.
+- Never invent measurements or verification results.
 
-## How to add a new endpoint
+## Verification
 
-1. If it needs ffmpeg, add a new `mode` to `ffmpeg/server.py` and a helper near `encode()` or `convert_video()`.
-2. Add the endpoint in the right router. Save upload, POST to ffmpeg, register cleanup, return.
-3. Add a pytest with a Pillow-generated fixture.
-4. Save the prompt in `PROMPTS.md`.
+Run the application with:
 
-## Rules for the agent
+    cd practice1
+    docker compose up --build
 
-- Never remove existing endpoints without being told.
-- Never commit videos (`.mp4`, `.webm`, `.ts`, …) — gitignore covers it.
-- Extend `ffmpeg/Dockerfile` instead of installing codecs in the API image.
-- After each change, briefly list which files changed and why.
+Swagger UI: http://localhost:8000/docs
+
+Run local regression tests with:
+
+    cd practice1
+    python -m pytest -q tests
+
+## Current P2 priorities
+
+- Verify all four video codecs.
+- Implement real VMAF measurements.
+- Validate the encoding ladder.
+- Fix HLS packaging and adaptive playback.
+- Add frontend, automated tests and agent evaluation.
